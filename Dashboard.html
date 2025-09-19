@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Garden Dashboard</title>
+    <link rel="stylesheet" href="Dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <h2 class="logo">Dashboard</h2>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="active"><a href="#">Dashboard</a></li>
+                    <li><a href="#">Sensors</a></li>
+                    <li><a href="#">Reports</a></li>
+                    <li><a href="#">Settings</a></li>
+                    <li><a href="#">Logout</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <h1>Smart Garden Monitoring 🌿</h1>
+                <div class="status-indicators">
+                    <p class="status-indicator-water">💧 Water Tank: Full</p>
+                    <p class="status-indicator-nutrient">🌱 Nutrient Level: Normal</p>
+                </div>
+            </header>
+
+            <section class="sensor-panels">
+                <div class="panel">
+                    <h3>🌡️ Temperature</h3>
+                    <p class="sensor-value" id="temp-value">25.5°C</p>
+                </div>
+                <div class="panel">
+                    <h3>💧 Humidity</h3>
+                    <p class="sensor-value" id="humidity-value">60%</p>
+                </div>
+                <div class="panel">
+                    <h3>📏 Water Level</h3>
+                    <p class="sensor-value" id="water-level-value">85%</p>
+                </div>
+                <div class="panel">
+                    <h3>🧪 pH Level</h3>
+                    <p class="sensor-value" id="ph-value">6.8</p>
+                </div>
+            </section>
+
+            <section class="chart-section">
+                <div class="chart-container">
+                    <h3>Temperature Trends</h3>
+                    <canvas id="tempChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Water Level Trends</h3>
+                    <canvas id="waterChart"></canvas>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Example data for Chart.js
+        const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+        const tempData = [22, 24, 25.5, 23, 26, 25];
+        const waterData = [90, 85, 88, 75, 80, 85];
+
+        // Temperature Chart
+        const tempCtx = document.getElementById('tempChart').getContext('2d');
+        const tempChart = new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: tempData,
+                    borderColor: '#f44336',
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+            }
+        });
+
+        // Water Level Chart
+        const waterCtx = document.getElementById('waterChart').getContext('2d');
+        const waterChart = new Chart(waterCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Water Level (%)',
+                    data: waterData,
+                    borderColor: '#2196f3',
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+            }
+        });
+    </script>
+</body>
+</html>

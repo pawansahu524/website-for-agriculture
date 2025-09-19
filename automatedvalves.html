@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automated Irrigation Control Panel</title>
+
+    <!--
+        All styling is self-contained within this <style> tag.
+        No external CSS files or JavaScript is used.
+    -->
+    <style>
+        /* Import the Poppins font from Google Fonts */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+        /* --- Global Styles & Layout --- */
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f4f8; /* Light gray-blue background */
+            color: #334155;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Header Styling */
+        .header {
+            width: 100%;
+            text-align: center;
+            padding: 2.5rem 0;
+            background-color: #ffffff;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: clamp(1.5rem, 5vw, 2.5rem); /* Responsive font size */
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .header p {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            color: #64748b;
+            margin-top: 0.5rem;
+        }
+
+        /* Main content container */
+        .main-content {
+            width: 90%;
+            max-width: 1200px;
+            margin: 3rem auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* --- Reusable Card Styling --- */
+
+        .card {
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px); /* Gentle lift on hover */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .card h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 1rem;
+        }
+
+        /* --- Automated Valve Grid --- */
+
+        .valve-grid {
+            display: grid;
+            gap: 2rem;
+            /* This creates a responsive grid: 
+               - At least 300px wide columns
+               - As many columns as will fit
+               - On smaller screens, it will collapse to a single column */
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        /* --- Status Indicator & Toggle Logic --- */
+
+        .status-indicator {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        .status-text-closed { color: #dc2626; } /* Red for 'Closed' */
+        .status-text-open { color: #22c55e; display: none; } /* Green for 'Open', hidden by default */
+
+        /* Hide the actual checkbox input */
+        .valve-toggle-input {
+            display: none;
+        }
+
+        /* Style the label to look like the toggle button */
+        .valve-toggle-label {
+            display: inline-block;
+            width: 100%;
+            padding: 1rem 0;
+            border-radius: 8px;
+            font-weight: 700;
+            color: #ffffff;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            background-color: #ef4444; /* Red for 'Closed' state */
+        }
+
+        /* --- The Magic: Styles when the checkbox is checked --- */
+        
+        /* The `~` selector targets siblings that come after the checkbox */
+        .valve-toggle-input:checked ~ .status-indicator .status-text-closed {
+            display: none;
+        }
+
+        .valve-toggle-input:checked ~ .status-indicator .status-text-open {
+            display: inline;
+        }
+
+        .valve-toggle-input:checked + .valve-toggle-label {
+            background-color: #22c55e; /* Green for 'Open' state */
+        }
+        
+        .valve-toggle-input:checked + .valve-toggle-label .label-on {
+            display: inline;
+        }
+        .valve-toggle-input:checked + .valve-toggle-label .label-off {
+            display: none;
+        }
+
+        /* --- Water-Tank Level Bar --- */
+        .water-bar-container {
+            width: 100%;
+            background-color: #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            height: 40px;
+            margin-top: 1rem;
+            position: relative;
+        }
+
+        .water-level {
+            height: 100%;
+            background: linear-gradient(to right, #60a5fa, #2563eb);
+            width: 75%; /* Initial value */
+            transition: width 0.5s ease-in-out;
+        }
+
+        .water-bar-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        /* The water level visually changes when Valve 1 is checked */
+        #valve1-toggle:checked ~ .water-tank-section .water-level {
+            width: 50%; /* New visual state when valve is open */
+        }
+        #valve1-toggle:checked ~ .water-tank-section .water-bar-text {
+            content: "50% Full";
+        }
+
+        /* --- Activity Log --- */
+        .activity-log {
+            text-align: left;
+        }
+
+        .activity-log h2 {
+            text-align: center;
+        }
+
+        .log-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .log-item {
+            padding: 10px 0 10px 20px;
+            position: relative;
+            border-left: 2px solid #cbd5e1;
+        }
+
+        /* Creates a timeline dot */
+        .log-item::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 14px;
+            width: 14px;
+            height: 14px;
+            background-color: #2563eb;
+            border-radius: 50%;
+            border: 3px solid #f0f4f8;
+        }
+
+        /* Alternating colors for timeline dots */
+        .log-item:nth-child(even)::before {
+            background-color: #10b981;
+        }
+
+        /* --- Footer Styling --- */
+        .footer {
+            width: 100%;
+            text-align: center;
+            padding: 1.5rem 0;
+            color: #64748b;
+            font-size: 0.9rem;
+            border-top: 1px solid #e2e8f0;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <h1>Automated Irrigation Control Panel</h1>
+        <p></p>
+    </header>
+
+    <main class="main-content">
+        <!-- The valve-grid section holds the responsive cards -->
+        <section class="valve-grid">
+            <!-- Valve Card 1 -->
+            <div class="card">
+                <h2>Valve 1</h2>
+                <!-- The checkbox is hidden and acts as the state-controller -->
+                <input type="checkbox" id="valve1-toggle" class="valve-toggle-input">
+                <!-- The label is styled to look like a toggle button -->
+                <label for="valve1-toggle" class="valve-toggle-label">
+                    <span class="label-off">Closed</span>
+                    <span class="label-on">Open</span>
+                </label>
+                <!-- The status indicator is now after the checkbox to allow the `~` selector to work -->
+                <p class="status-indicator">
+                    Status:
+                    <span class="status-text-closed">Closed</span>
+                    <span class="status-text-open">Open</span>
+                </p>
+            </div>
+
+            <!-- Valve Card 2 -->
+            <div class="card">
+                <h2>Valve 2</h2>
+                <input type="checkbox" id="valve2-toggle" class="valve-toggle-input">
+                <label for="valve2-toggle" class="valve-toggle-label">
+                    <span class="label-off">Closed</span>
+                    <span class="label-on">Open</span>
+                </label>
+                <p class="status-indicator">
+                    Status:
+                    <span class="status-text-closed">Closed</span>
+                    <span class="status-text-open">Open</span>
+                </p>
+            </div>
+
+            <!-- Valve Card 3 -->
+            <div class="card">
+                <h2>Valve 3</h2>
+                <input type="checkbox" id="valve3-toggle" class="valve-toggle-input">
+                <label for="valve3-toggle" class="valve-toggle-label">
+                    <span class="label-off">Closed</span>
+                    <span class="label-on">Open</span>
+                </label>
+                <p class="status-indicator">
+                    Status:
+                    <span class="status-text-closed">Closed</span>
+                    <span class="status-text-open">Open</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- The water tank section, visually linked to the first valve toggle -->
+        <section class="card water-tank-section">
+            <h2>Water Tank Level</h2>
+            <div class="water-bar-container">
+                <div class="water-level"></div>
+                <div class="water-bar-text">75% Full</div>
+            </div>
+        </section>
+
+        <!-- The scheduling and system status card -->
+        <section class="card">
+            <h2>Scheduling & System Status</h2>
+            <p>Next Automatic Cycle: 18:00 am/pm</p>
+            <div style="margin-top: 2rem;">
+                <input type="checkbox" id="auto-mode-toggle" class="valve-toggle-input">
+                <label for="auto-mode-toggle" class="valve-toggle-label" style="width: auto; padding: 0.8rem 2rem;">
+                    <span class="label-off">Auto Mode Off</span>
+                    <span class="label-on">Auto Mode On</span>
+                </label>
+            </div>
+        </section>
